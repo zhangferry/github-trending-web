@@ -25,11 +25,13 @@ ollama pull qwen2.5:1.5b
 
 ## 数据与验证
 
-首页使用 `/api/openpulse/*`，旧的 `/api/trending` 接口保持原样。实时趋势失败时优先使用相同时间和语言的快照，并显示来源与日期。运行快照保存在系统临时目录，不纳入版本管理。
+首页使用 `/api/openpulse/*`，实时趋势失败时可显示带来源和日期的快照。Cloudflare Pages 的 `GET /api/trending?since=weekly` 复用同一套 GitHub Trending 抓取逻辑，按原顺序返回含 `repo`、`desc`、`lang`、`stars`、`forks`、`change`、`build_by` 的数组。`since` 支持 `daily`（默认）、`weekly` 和 `monthly`，可选 `lang` 筛选语言。旧接口无法标明快照时间，实时数据不可用时返回 503。
 
 ```sh
-node --test tests/openpulse-data.test.mjs tests/openpulse-summary.test.mjs
+node --test tests/openpulse-data.test.mjs tests/openpulse-summary.test.mjs tests/trending-api.test.mjs
 npm run build
+# 在 cloudflare 目录运行 Wrangler，确保同时加载 functions/ 和静态导出目录
+(cd cloudflare && wrangler pages dev ../out)
 ```
 
 若有 Playwright，可在运行服务后验证浏览器交互：
